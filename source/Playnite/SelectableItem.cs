@@ -98,6 +98,33 @@ namespace System
         }
     }
 
+    /// <summary>
+    /// Exclusion filter support (fork addition).
+    /// Filter lists use <see cref="SelectableItem{TItem}.Selected"/> as three states:
+    /// true = included, null = excluded, false = not set.
+    /// </summary>
+    public static class SelectableItemState
+    {
+        public const string ExcludePrefix = "-";
+
+        public static bool? Get(bool selected, bool excluded)
+        {
+            if (selected)
+            {
+                return true;
+            }
+
+            return excluded ? (bool?)null : false;
+        }
+
+        public static string ToFilterString<TItem>(IEnumerable<SelectableItem<TItem>> items, Func<TItem, string> nameSelector)
+        {
+            var included = items.Where(a => a.Selected == true).Select(a => nameSelector(a.Item));
+            var excluded = items.Where(a => a.Selected == null).Select(a => ExcludePrefix + nameSelector(a.Item));
+            return string.Join(", ", included.Concat(excluded));
+        }
+    }
+
     // TODO: refactor this and merge it with NamedObject and SelectableNamedObject
     public class SelectableItem<TItem> : ObservableObject
     {
@@ -214,6 +241,26 @@ namespace System
             return Items.Where(a => a.Selected == true).Select(a => a.Item).ToList();
         }
 
+        // Exclusion filter support (fork addition). In filter lists Selected == null means "excluded".
+        public void SetSelection(IEnumerable<TItem> toSelect, IEnumerable<TItem> toExclude)
+        {
+            SuppressNotifications = true;
+            foreach (var item in Items)
+            {
+                item.Selected = SelectableItemState.Get(toSelect?.Contains(item.Item) == true, toExclude?.Contains(item.Item) == true);
+            }
+
+            SuppressNotifications = false;
+            OnSelectionChanged();
+        }
+
+        public List<TItem> GetExcludedItems()
+        {
+            return Items.Where(a => a.Selected == null).Select(a => a.Item).ToList();
+        }
+
+        public string AsFilterString => SelectableItemState.ToFilterString(Items, a => a?.ToString());
+
         public void Add(TItem item, bool selected = false)
         {
             if (Items.Any(a => a.Item.Equals(item)))
@@ -234,10 +281,11 @@ namespace System
             }
         }
 
-        public virtual void SetItems(IEnumerable<TItem> items, IEnumerable<TItem> selected = null)
+        public virtual void SetItems(IEnumerable<TItem> items, IEnumerable<TItem> selected = null, IEnumerable<TItem> excluded = null)
         {
             SuppressNotifications = true;
             var oldSelection = GetSelectedItems();
+            var oldExclusion = GetExcludedItems();
             foreach (var item in Items)
             {
                 item.PropertyChanged -= NewItem_PropertyChanged;
@@ -250,7 +298,7 @@ namespace System
                 {
                     var newItem = new SelectableItem<TItem>(item)
                     {
-                        Selected = selected?.Contains(item) == true
+                        Selected = SelectableItemState.Get(selected?.Contains(item) == true, excluded?.Contains(item) == true)
                     };
 
                     newItem.PropertyChanged += NewItem_PropertyChanged;
@@ -260,7 +308,7 @@ namespace System
 
             SuppressNotifications = false;
             OnCollectionChanged();
-            if (!oldSelection.IsListEqual(GetSelectedItems()))
+            if (!oldSelection.IsListEqual(GetSelectedItems()) || !oldExclusion.IsListEqual(GetExcludedItems()))
             {
                 OnSelectionChanged();
             }
@@ -325,7 +373,7 @@ namespace System
             }
         }
 
-        public override void SetItems(IEnumerable<string> items, IEnumerable<string> selected = null)
+        public override void SetItems(IEnumerable<string> items, IEnumerable<string> selected = null, IEnumerable<string> excluded = null)
         {
             SuppressNotifications = true;
             var oldSelection = GetSelectedItems();
@@ -347,7 +395,7 @@ namespace System
             {
                 var newItem = new SelectableItem<string>(item)
                 {
-                    Selected = selected?.Contains(item) == true
+                    Selected = SelectableItemState.Get(selected?.Contains(item) == true, excluded?.Contains(item) == true)
                 };
 
                 newItem.PropertyChanged += NewItem_PropertyChanged;
@@ -369,6 +417,11 @@ namespace System
         public abstract string AsString { get; }
         public abstract List<Guid> GetSelectedIds();
         public abstract void SetSelection(IEnumerable<Guid> toSelect);
+
+        // Exclusion filter support (fork addition). In filter lists Selected == null means "excluded".
+        public abstract string AsFilterString { get; }
+        public abstract List<Guid> GetExcludedIds();
+        public abstract void SetSelection(IEnumerable<Guid> toSelect, IEnumerable<Guid> toExclude);
 
         internal virtual void OnSelectionChanged()
         {
@@ -449,6 +502,31 @@ namespace System
         public override List<Guid> GetSelectedIds()
         {
             return Items.Where(a => a.Selected == true).Select(a => idSelector(a.Item)).ToList();
+        }
+
+        public override void SetSelection(IEnumerable<Guid> toSelect, IEnumerable<Guid> toExclude)
+        {
+            SuppressNotifications = true;
+            foreach (var item in Items)
+            {
+                var id = idSelector(item.Item);
+                item.Selected = SelectableItemState.Get(toSelect?.Contains(id) == true, toExclude?.Contains(id) == true);
+            }
+
+            SuppressNotifications = false;
+            OnSelectionChanged();
+        }
+
+        public override List<Guid> GetExcludedIds()
+        {
+            return Items.Where(a => a.Selected == null).Select(a => idSelector(a.Item)).ToList();
+        }
+
+        public override string AsFilterString => SelectableItemState.ToFilterString(Items, GetItemName);
+
+        protected virtual string GetItemName(TItem item)
+        {
+            return item?.ToString();
         }
 
         public int Count => Items.Count;
@@ -611,10 +689,11 @@ namespace System
             CollectionView?.Refresh();
         }
 
-        public void SetItems(IEnumerable<DatabaseObject> items, IEnumerable<Guid> selected = null)
+        public void SetItems(IEnumerable<DatabaseObject> items, IEnumerable<Guid> selected = null, IEnumerable<Guid> excluded = null)
         {
             SuppressNotifications = true;
             var oldSelection = GetSelectedIds();
+            var oldExclusion = GetExcludedIds();
             foreach (var item in Items)
             {
                 item.PropertyChanged -= NewItem_PropertyChanged;
@@ -630,7 +709,7 @@ namespace System
                     Name = ResourceProvider.GetString("LOCNone")
                 })
                 {
-                    Selected = selected?.Contains(Guid.Empty) == true
+                    Selected = SelectableItemState.Get(selected?.Contains(Guid.Empty) == true, excluded?.Contains(Guid.Empty) == true)
                 };
 
                 noneItem.PropertyChanged += NewItem_PropertyChanged;
@@ -641,7 +720,7 @@ namespace System
             {
                 var newItem = new SelectableItem<DatabaseObject>(item)
                 {
-                    Selected = selected?.Contains(item.Id) == true
+                    Selected = SelectableItemState.Get(selected?.Contains(item.Id) == true, excluded?.Contains(item.Id) == true)
                 };
 
                 newItem.PropertyChanged += NewItem_PropertyChanged;
@@ -650,7 +729,7 @@ namespace System
 
             SuppressNotifications = false;
             OnCollectionChanged();
-            if (!oldSelection.IsListEqual(GetSelectedIds()))
+            if (!oldSelection.IsListEqual(GetSelectedIds()) || !oldExclusion.IsListEqual(GetExcludedIds()))
             {
                 OnSelectionChanged();
             }
@@ -707,6 +786,11 @@ namespace System
         public SelectableLibraryPluginList(IEnumerable<LibraryPlugin> collection, IEnumerable<Guid> selected = null)
             : base(collection, (a) => a.Id, selected)
         {
+        }
+
+        protected override string GetItemName(LibraryPlugin item)
+        {
+            return item?.Name;
         }
 
         public override string ToString()

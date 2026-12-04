@@ -131,6 +131,11 @@ namespace Playnite.SDK.Models
         public string Text { get; set; }
 
         /// <summary>
+        /// Gets or sets list of item IDs to exclude.
+        /// </summary>
+        public List<Guid> ExcludeIds { get; set; }
+
+        /// <summary>
         /// Creates new instance of <see cref="IdItemFilterItemProperties"/>.
         /// </summary>
         public IdItemFilterItemProperties()
@@ -176,6 +181,11 @@ namespace Playnite.SDK.Models
         public List<string> Values { get; set; }
 
         /// <summary>
+        /// Gets or sets values to exclude.
+        /// </summary>
+        public List<string> ExcludeValues { get; set; }
+
+        /// <summary>
         /// Creates new instance of <see cref="StringFilterItemProperties"/>.
         /// </summary>
         public StringFilterItemProperties()
@@ -210,6 +220,11 @@ namespace Playnite.SDK.Models
         /// Gets or sets values to filter.
         /// </summary>
         public List<int> Values { get; set; }
+
+        /// <summary>
+        /// Gets or sets values to exclude.
+        /// </summary>
+        public List<int> ExcludeValues { get; set; }
 
         /// <summary>
         /// Creates new instance of <see cref="EnumFilterItemProperties"/>.

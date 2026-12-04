@@ -40,7 +40,7 @@ namespace Playnite.DesktopApp.Controls
                 XNamespace pns = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
                 ItemsPanel.ItemTemplate = Xaml.FromString<DataTemplate>(new XDocument(
                     new XElement(pns + nameof(DataTemplate),
-                        new XElement(pns + nameof(CheckBox),
+                        new XElement(pns + nameof(FilterItemCheckBox),
                             new XAttribute(nameof(CheckBox.IsChecked), "{Binding Selected}"),
                             new XAttribute(nameof(CheckBox.Content), "{Binding Item}"),
                             new XAttribute(nameof(CheckBox.Style), $"{{DynamicResource FilterSelectionBoxItemStyle}}")))
@@ -111,7 +111,7 @@ namespace Playnite.DesktopApp.Controls
             list.SelectionChanged += box.List_SelectionChanged;
             if (box.FilterProperties != null)
             {
-                list.SetSelection(box.FilterProperties.Ids);
+                list.SetSelection(box.FilterProperties.Ids, box.FilterProperties.ExcludeIds);
             }
 
             box.UpdateTextStatus();
@@ -123,7 +123,8 @@ namespace Playnite.DesktopApp.Controls
             if (!IgnoreChanges)
             {
                 IgnoreChanges = true;
-                FilterProperties = new IdItemFilterItemProperties { Ids = ItemsList.GetSelectedIds() };
+                var excluded = ItemsList.GetExcludedIds();
+                FilterProperties = new IdItemFilterItemProperties(ItemsList.GetSelectedIds(), excluded.Count > 0 ? excluded : null);
                 UpdateTextStatus();
                 IgnoreChanges = false;
             }
@@ -160,7 +161,7 @@ namespace Playnite.DesktopApp.Controls
 
             if (box.FilterProperties != null && box.FilterProperties.Text.IsNullOrEmpty())
             {
-                box.ItemsList?.SetSelection(box.FilterProperties.Ids);
+                box.ItemsList?.SetSelection(box.FilterProperties.Ids, box.FilterProperties.ExcludeIds);
             }
             else if (box.FilterProperties == null)
             {
@@ -182,7 +183,7 @@ namespace Playnite.DesktopApp.Controls
 
                 if (FilterProperties.Text.IsNullOrEmpty())
                 {
-                    return ItemsList?.AsString;
+                    return ItemsList?.AsFilterString;
                 }
                 else
                 {

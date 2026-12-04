@@ -72,7 +72,9 @@ namespace Playnite.DesktopApp.Controls
                 var newItem = new SelectableItem<SelectionObject>(new SelectionObject(en));
                 if (obj.FilterProperties != null)
                 {
-                    newItem.Selected = obj.FilterProperties.Values?.Contains(newItem.Item.Value) == true;
+                    newItem.Selected = SelectableItemState.Get(
+                        obj.FilterProperties.Values?.Contains(newItem.Item.Value) == true,
+                        obj.FilterProperties.ExcludeValues?.Contains(newItem.Item.Value) == true);
                 }
 
                 newItem.PropertyChanged += obj.NewItem_PropertyChanged;
@@ -92,9 +94,12 @@ namespace Playnite.DesktopApp.Controls
             if (e.PropertyName == nameof(SelectableItem<SelectionObject>.Selected))
             {
                 var selected = ItemsList.Where(a => a.Selected == true);
-                if (selected.HasItems())
+                var excluded = ItemsList.Where(a => a.Selected == null);
+                if (selected.HasItems() || excluded.HasItems())
                 {
-                    FilterProperties = new EnumFilterItemProperties(selected.Select(a => a.Item.Value).ToList());
+                    FilterProperties = new EnumFilterItemProperties(
+                        selected.Select(a => a.Item.Value).ToList(),
+                        excluded.HasItems() ? excluded.Select(a => a.Item.Value).ToList() : null);
                 }
                 else
                 {
@@ -137,7 +142,9 @@ namespace Playnite.DesktopApp.Controls
             }
             else
             {
-                obj.ItemsList?.ForEach(a => a.Selected = obj.FilterProperties.Values.Contains(a.Item.Value));
+                obj.ItemsList?.ForEach(a => a.Selected = SelectableItemState.Get(
+                    obj.FilterProperties.Values?.Contains(a.Item.Value) == true,
+                    obj.FilterProperties.ExcludeValues?.Contains(a.Item.Value) == true));
             }
             obj.IgnoreChanges = false;
             obj.UpdateTextStatus();
@@ -160,7 +167,7 @@ namespace Playnite.DesktopApp.Controls
             {
                 if (ItemsList.HasItems())
                 {
-                    TextFilterString.Text = string.Join(", ", ItemsList.Where(a => a.Selected == true).Select(a => a.Item.Name).ToArray());
+                    TextFilterString.Text = SelectableItemState.ToFilterString(ItemsList, a => a.Name);
                 }
                 else
                 {

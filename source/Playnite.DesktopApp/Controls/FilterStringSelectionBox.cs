@@ -46,7 +46,7 @@ namespace Playnite.DesktopApp.Controls
             list.SelectionChanged += obj.List_SelectionChanged;
             if (obj.FilterProperties != null)
             {
-                list.SetSelection(obj.FilterProperties.Values?.Select(a => new NamedObject<string>(a)));
+                list.SetSelection(obj.FilterProperties.Values?.Select(a => new NamedObject<string>(a)), obj.FilterProperties.ExcludeValues?.Select(a => new NamedObject<string>(a)));
             }
 
             obj.IgnoreChanges = false;
@@ -58,7 +58,8 @@ namespace Playnite.DesktopApp.Controls
             if (!IgnoreChanges)
             {
                 IgnoreChanges = true;
-                FilterProperties = new StringFilterItemProperties(ItemsList.GetSelectedItems().Select(a => a.Value).ToList());
+                var excluded = ItemsList.GetExcludedItems().Select(a => a.Value).ToList();
+                FilterProperties = new StringFilterItemProperties(ItemsList.GetSelectedItems().Select(a => a.Value).ToList(), excluded.Count > 0 ? excluded : null);
                 IgnoreChanges = false;
                 UpdateTextStatus();
             }
@@ -98,7 +99,7 @@ namespace Playnite.DesktopApp.Controls
             }
             else
             {
-                obj.ItemsList?.SetSelection(obj.FilterProperties.Values?.Select(a => new NamedObject<string>(a)));
+                obj.ItemsList?.SetSelection(obj.FilterProperties.Values?.Select(a => new NamedObject<string>(a)), obj.FilterProperties.ExcludeValues?.Select(a => new NamedObject<string>(a)));
             }
             obj.IgnoreChanges = false;
             obj.UpdateTextStatus();
@@ -119,7 +120,7 @@ namespace Playnite.DesktopApp.Controls
         {
             if (TextFilterString != null)
             {
-                TextFilterString.Text = ItemsList?.AsString;
+                TextFilterString.Text = ItemsList?.AsFilterString;
             }
         }
 

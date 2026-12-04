@@ -223,7 +223,7 @@ namespace Playnite.Database
             Libraries = new SelectableLibraryPluginList(libs);
 
             // Remove filters for unloaded plugins
-            var missing = filter.Library?.Ids.Where(a => Libraries.FirstOrDefault(b => b.Item.Id == a) == null)?.ToList();
+            var missing = filter.Library?.Ids?.Where(a => Libraries.FirstOrDefault(b => b.Item.Id == a) == null)?.ToList();
             if (missing?.Any() == true)
             {
                 if (filter.Library != null)
@@ -380,118 +380,118 @@ namespace Playnite.Database
                     var years = database.Games.Where(a => a.ReleaseYear != null).Select(a => a.ReleaseYear).Distinct().OrderBy(a => a.Value).Select(a => a.ToString()).
                         Select(a => new NamedObject<string>(a.ToString())).ToList();
                     years.Insert(0, new NamedObject<string>(FilterSettings.MissingFieldString, ResourceProvider.GetString(LOC.None)));
-                    ReleaseYears.SetItems(years, years.Where(a => filter.ReleaseYear?.Values?.Contains(a.Value) == true));
+                    ReleaseYears.SetItems(years, years.Where(a => filter.ReleaseYear?.Values?.Contains(a.Value) == true), years.Where(a => filter.ReleaseYear?.ExcludeValues?.Contains(a.Value) == true));
                     break;
                 case GameDatabaseCollection.Platforms:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Platforms.SetItems(database.Platforms.Get(database.UsedPlatforms), filter.Platform?.Ids);
+                        Platforms.SetItems(database.Platforms.Get(database.UsedPlatforms), filter.Platform?.Ids, filter.Platform?.ExcludeIds);
                     }
                     else
                     {
-                        Platforms.SetItems(database.Platforms, filter.Platform?.Ids);
+                        Platforms.SetItems(database.Platforms, filter.Platform?.Ids, filter.Platform?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Genres:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Genres.SetItems(database.Genres.Get(database.UsedGenres), filter.Genre?.Ids);
+                        Genres.SetItems(database.Genres.Get(database.UsedGenres), filter.Genre?.Ids, filter.Genre?.ExcludeIds);
                     }
                     else
                     {
-                        Genres.SetItems(database.Genres, filter.Genre?.Ids);
+                        Genres.SetItems(database.Genres, filter.Genre?.Ids, filter.Genre?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Companies:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Developers.SetItems(database.Companies.Get(database.UsedDevelopers), filter.Developer?.Ids);
-                        Publishers.SetItems(database.Companies.Get(database.UsedPublishers), filter.Publisher?.Ids);
+                        Developers.SetItems(database.Companies.Get(database.UsedDevelopers), filter.Developer?.Ids, filter.Developer?.ExcludeIds);
+                        Publishers.SetItems(database.Companies.Get(database.UsedPublishers), filter.Publisher?.Ids, filter.Publisher?.ExcludeIds);
                     }
                     else
                     {
-                        Developers.SetItems(database.Companies, filter.Developer?.Ids);
-                        Publishers.SetItems(database.Companies, filter.Publisher?.Ids);
+                        Developers.SetItems(database.Companies, filter.Developer?.Ids, filter.Developer?.ExcludeIds);
+                        Publishers.SetItems(database.Companies, filter.Publisher?.Ids, filter.Publisher?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Tags:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Tags.SetItems(database.Tags.Get(database.UsedTags), filter.Tag?.Ids);
+                        Tags.SetItems(database.Tags.Get(database.UsedTags), filter.Tag?.Ids, filter.Tag?.ExcludeIds);
                     }
                     else
                     {
-                        Tags.SetItems(database.Tags, filter.Tag?.Ids);
+                        Tags.SetItems(database.Tags, filter.Tag?.Ids, filter.Tag?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Categories:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Categories.SetItems(database.Categories.Get(database.UsedCategories), filter.Category?.Ids);
+                        Categories.SetItems(database.Categories.Get(database.UsedCategories), filter.Category?.Ids, filter.Category?.ExcludeIds);
                     }
                     else
                     {
-                        Categories.SetItems(database.Categories, filter.Category?.Ids);
+                        Categories.SetItems(database.Categories, filter.Category?.Ids, filter.Category?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Series:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Series.SetItems(database.Series.Get(database.UsedSeries), filter.Series?.Ids);
+                        Series.SetItems(database.Series.Get(database.UsedSeries), filter.Series?.Ids, filter.Series?.ExcludeIds);
                     }
                     else
                     {
-                        Series.SetItems(database.Series, filter.Series?.Ids);
+                        Series.SetItems(database.Series, filter.Series?.Ids, filter.Series?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.AgeRatings:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        AgeRatings.SetItems(database.AgeRatings.Get(database.UsedAgeRatings), filter.AgeRating?.Ids);
+                        AgeRatings.SetItems(database.AgeRatings.Get(database.UsedAgeRatings), filter.AgeRating?.Ids, filter.AgeRating?.ExcludeIds);
                     }
                     else
                     {
-                        AgeRatings.SetItems(database.AgeRatings, filter.AgeRating?.Ids);
+                        AgeRatings.SetItems(database.AgeRatings, filter.AgeRating?.Ids, filter.AgeRating?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Regions:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Regions.SetItems(database.Regions.Get(database.UsedRegions), filter.Region?.Ids);
+                        Regions.SetItems(database.Regions.Get(database.UsedRegions), filter.Region?.Ids, filter.Region?.ExcludeIds);
                     }
                     else
                     {
-                        Regions.SetItems(database.Regions, filter.Region?.Ids);
+                        Regions.SetItems(database.Regions, filter.Region?.Ids, filter.Region?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Sources:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Sources.SetItems(database.Sources.Get(database.UsedSources), filter.Source?.Ids);
+                        Sources.SetItems(database.Sources.Get(database.UsedSources), filter.Source?.Ids, filter.Source?.ExcludeIds);
                     }
                     else
                     {
-                        Sources.SetItems(database.Sources, filter.Source?.Ids);
+                        Sources.SetItems(database.Sources, filter.Source?.Ids, filter.Source?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.Features:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        Features.SetItems(database.Features.Get(database.UsedFeastures), filter.Feature?.Ids);
+                        Features.SetItems(database.Features.Get(database.UsedFeastures), filter.Feature?.Ids, filter.Feature?.ExcludeIds);
                     }
                     else
                     {
-                        Features.SetItems(database.Features, filter.Feature?.Ids);
+                        Features.SetItems(database.Features, filter.Feature?.Ids, filter.Feature?.ExcludeIds);
                     }
                     break;
                 case GameDatabaseCollection.CompletionStatuses:
                     if (settings.UsedFieldsOnlyOnFilterLists)
                     {
-                        CompletionStatuses.SetItems(database.CompletionStatuses.Get(database.UsedCompletionStatuses), filter.CompletionStatuses?.Ids);
+                        CompletionStatuses.SetItems(database.CompletionStatuses.Get(database.UsedCompletionStatuses), filter.CompletionStatuses?.Ids, filter.CompletionStatuses?.ExcludeIds);
                     }
                     else
                     {
-                        CompletionStatuses.SetItems(database.CompletionStatuses, filter.CompletionStatuses?.Ids);
+                        CompletionStatuses.SetItems(database.CompletionStatuses, filter.CompletionStatuses?.Ids, filter.CompletionStatuses?.ExcludeIds);
                     }
                     break;
                 default:
@@ -540,7 +540,7 @@ namespace Playnite.Database
                 return;
             }
 
-            targetList.SetItems(sourceColletion.Get(usedList), filter?.Ids);
+            targetList.SetItems(sourceColletion.Get(usedList), filter?.Ids, filter?.ExcludeIds);
         }
 
         private void FullUpdateAvailableFilterList<T>(
@@ -563,7 +563,7 @@ namespace Playnite.Database
 
             if (args.AddedItems.HasItems() || args.RemovedItems.HasItems())
             {
-                targetList.SetItems(sourceColletion, filter?.Ids);
+                targetList.SetItems(sourceColletion, filter?.Ids, filter?.ExcludeIds);
             }
         }
     }

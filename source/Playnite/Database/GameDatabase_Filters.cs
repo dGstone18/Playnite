@@ -170,6 +170,12 @@ namespace Playnite.Database
             if (filterSettings.Library?.IsSet != true)
                 return true;
 
+            if (filterSettings.Library.ExcludeIds?.Contains(game.PluginId) == true)
+                return false;
+
+            if (!filterSettings.Library.Ids.HasItems())
+                return true;
+
             return filterSettings.Library.Ids.Contains(game.PluginId);
         }
 
@@ -203,12 +209,14 @@ namespace Playnite.Database
             if (filterSettings.ReleaseYear?.IsSet != true)
                 return true;
 
-            if (game.ReleaseDate == null)
-            {
-                return filterSettings.ReleaseYear.Values.Contains(FilterSettings.MissingFieldString);
-            }
+            var yearValue = game.ReleaseDate == null ? FilterSettings.MissingFieldString : game.ReleaseYear.ToString();
+            if (filterSettings.ReleaseYear.ExcludeValues?.Contains(yearValue) == true)
+                return false;
 
-            return filterSettings.ReleaseYear.Values.Contains(game.ReleaseYear.ToString());
+            if (!filterSettings.ReleaseYear.Values.HasNonEmptyItems())
+                return true;
+
+            return filterSettings.ReleaseYear.Values.Contains(yearValue);
         }
 
         private bool MatchPlaytime(Game game) => MatchEnumField(filterSettings.PlayTime, (int)game.PlaytimeCategory);
@@ -266,6 +274,12 @@ namespace Playnite.Database
             if (enumFilter?.IsSet != true)
                 return true;
 
+            if (enumFilter.ExcludeValues?.Contains(enumFieldValue) == true)
+                return false;
+
+            if (!enumFilter.Values.HasItems())
+                return true;
+
             return enumFilter.Values.Contains(enumFieldValue);
         }
 
@@ -285,12 +299,31 @@ namespace Playnite.Database
 
             if (!filter.Text.IsNullOrEmpty())
             {
+                if (filter.ExcludeTexts.HasItems() && objectData != null && filter.ExcludeTexts.ContainsPartOfString(objectData.Name))
+                {
+                    return false;
+                }
+
+                if (!filter.Texts.HasItems())
+                {
+                    return true;
+                }
+
                 if (objectData == null)
                 {
                     return false;
                 }
 
                 return filter.Texts.ContainsPartOfString(objectData.Name);
+            }
+
+            if (filter.ExcludeIds.HasItems())
+            {
+                // Same "None" quirk as below: MaxGuid means no value. #4406
+                var excluded = filter.ExcludeIds.Contains(idData) ||
+                    (idData == Constants.MaxGuidVal && filter.ExcludeIds.Contains(Guid.Empty));
+                if (excluded)
+                    return false;
             }
 
             if (filter.Ids.HasItems())
@@ -323,6 +356,18 @@ namespace Playnite.Database
 
             if (!filter.Text.IsNullOrEmpty())
             {
+                // Any excluded text match hides the game, regardless of AND/OR filtering style.
+                if (filter.ExcludeTexts.HasItems() &&
+                    gamePropertyObjects?.Any(o => filter.ExcludeTexts.Any(t => o.Name.Contains(t, StringComparison.InvariantCultureIgnoreCase))) == true)
+                {
+                    return false;
+                }
+
+                if (!filter.Texts.HasItems())
+                {
+                    return true;
+                }
+
                 if (gamePropertyObjects == null)
                 {
                     return false;
@@ -341,6 +386,14 @@ namespace Playnite.Database
                 {
                     return filter.Texts.Any(gameHasItemWithStringMatch);
                 }
+            }
+
+            // Any excluded value hides the game, regardless of AND/OR filtering style.
+            // Excluding "None" (Guid.Empty) hides games with no value for this field.
+            if (filter.ExcludeIds.HasItems() &&
+                filter.ExcludeIds.Any(a => a == Guid.Empty ? !gamePropertyIds.HasItems() : gamePropertyIds?.Contains(a) == true))
+            {
+                return false;
             }
 
             if (filter.Ids.HasItems())
@@ -371,6 +424,12 @@ namespace Playnite.Database
         private static bool IsScoreFilterMatching(EnumFilterItemProperties filter, ScoreGroup score)
         {
             if (filter?.IsSet != true)
+                return true;
+
+            if (filter.ExcludeValues?.Contains((int)score) == true)
+                return false;
+
+            if (!filter.Values.HasItems())
                 return true;
 
             return filter.Values?.Contains((int)score) == true;

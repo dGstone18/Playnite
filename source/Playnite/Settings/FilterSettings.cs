@@ -29,10 +29,30 @@ namespace Playnite
         }
     }
 
+    // Exclusion filter support (fork addition): helpers shared by filter item properties.
+    internal static class FilterExclusion
+    {
+        public static bool ListsEqual<T>(List<T> source, List<T> target)
+        {
+            return (!source.HasItems() && !target.HasItems()) || source.IsListEqual(target);
+        }
+
+        public static List<T> NullIfEmpty<T>(List<T> list)
+        {
+            return list.HasItems() ? list : null;
+        }
+
+        public static bool IsExcludeText(string text)
+        {
+            text = text?.TrimStart();
+            return !text.IsNullOrEmpty() && (text[0] == '-' || text[0] == '\u2212');
+        }
+    }
+
     public class StringFilterItemProperties : ObservableObject
     {
         [JsonIgnore]
-        public bool IsSet => Values.HasNonEmptyItems();
+        public bool IsSet => Values.HasNonEmptyItems() || ExcludeValues.HasNonEmptyItems();
 
         private List<string> values;
         public List<string> Values
@@ -41,6 +61,18 @@ namespace Playnite
             set
             {
                 values = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsSet));
+            }
+        }
+
+        private List<string> excludeValues;
+        public List<string> ExcludeValues
+        {
+            get => excludeValues;
+            set
+            {
+                excludeValues = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsSet));
             }
@@ -55,6 +87,17 @@ namespace Playnite
             Values = values;
         }
 
+        public StringFilterItemProperties(List<string> values, List<string> excludeValues)
+        {
+            Values = values;
+            ExcludeValues = excludeValues;
+        }
+
+        public bool ShouldSerializeExcludeValues()
+        {
+            return ExcludeValues.HasItems();
+        }
+
         public StringFilterItemProperties(string value)
         {
             Values = new List<string>() { value };
@@ -67,7 +110,7 @@ namespace Playnite
                 return false;
             }
 
-            return Values.IsListEqual(obj?.Values);
+            return Values.IsListEqual(obj?.Values) && FilterExclusion.ListsEqual(ExcludeValues, obj.ExcludeValues);
         }
 
         public bool Equals(SdkModels.StringFilterItemProperties obj)
@@ -77,14 +120,14 @@ namespace Playnite
                 return false;
             }
 
-            return Values.IsListEqual(obj?.Values);
+            return Values.IsListEqual(obj?.Values) && FilterExclusion.ListsEqual(ExcludeValues, obj.ExcludeValues);
         }
 
         public SdkModels.StringFilterItemProperties ToSdkModel()
         {
-            if (Values.HasItems())
+            if (Values.HasItems() || ExcludeValues.HasItems())
             {
-                return new SdkModels.StringFilterItemProperties(Values);
+                return new SdkModels.StringFilterItemProperties(Values) { ExcludeValues = FilterExclusion.NullIfEmpty(ExcludeValues) };
             }
             else
             {
@@ -96,9 +139,9 @@ namespace Playnite
         {
             if (sdk != null)
             {
-                if (sdk.Values.HasItems())
+                if (sdk.Values.HasItems() || sdk.ExcludeValues.HasItems())
                 {
-                    return new StringFilterItemProperties(sdk.Values);
+                    return new StringFilterItemProperties(sdk.Values ?? new List<string>(), FilterExclusion.NullIfEmpty(sdk.ExcludeValues));
                 }
             }
 
@@ -109,7 +152,7 @@ namespace Playnite
     public class EnumFilterItemProperties : ObservableObject
     {
         [JsonIgnore]
-        public bool IsSet => Values.HasItems();
+        public bool IsSet => Values.HasItems() || ExcludeValues.HasItems();
 
         private List<int> values;
         public List<int> Values
@@ -118,6 +161,18 @@ namespace Playnite
             set
             {
                 values = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsSet));
+            }
+        }
+
+        private List<int> excludeValues;
+        public List<int> ExcludeValues
+        {
+            get => excludeValues;
+            set
+            {
+                excludeValues = value;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsSet));
             }
@@ -132,6 +187,17 @@ namespace Playnite
             Values = values;
         }
 
+        public EnumFilterItemProperties(List<int> values, List<int> excludeValues)
+        {
+            Values = values;
+            ExcludeValues = excludeValues;
+        }
+
+        public bool ShouldSerializeExcludeValues()
+        {
+            return ExcludeValues.HasItems();
+        }
+
         public EnumFilterItemProperties(int value)
         {
             Values = new List<int>() { value };
@@ -144,7 +210,7 @@ namespace Playnite
                 return false;
             }
 
-            return Values.IsListEqual(obj?.Values);
+            return Values.IsListEqual(obj?.Values) && FilterExclusion.ListsEqual(ExcludeValues, obj.ExcludeValues);
         }
 
         public bool Equals(SdkModels.EnumFilterItemProperties obj)
@@ -154,14 +220,14 @@ namespace Playnite
                 return false;
             }
 
-            return Values.IsListEqual(obj?.Values);
+            return Values.IsListEqual(obj?.Values) && FilterExclusion.ListsEqual(ExcludeValues, obj.ExcludeValues);
         }
 
         public SdkModels.EnumFilterItemProperties ToSdkModel()
         {
-            if (Values.HasItems())
+            if (Values.HasItems() || ExcludeValues.HasItems())
             {
-                return new SdkModels.EnumFilterItemProperties(Values);
+                return new SdkModels.EnumFilterItemProperties(Values) { ExcludeValues = FilterExclusion.NullIfEmpty(ExcludeValues) };
             }
             else
             {
@@ -173,9 +239,9 @@ namespace Playnite
         {
             if (sdk != null)
             {
-                if (sdk.Values.HasItems())
+                if (sdk.Values.HasItems() || sdk.ExcludeValues.HasItems())
                 {
-                    return new EnumFilterItemProperties(sdk.Values);
+                    return new EnumFilterItemProperties(sdk.Values ?? new List<int>(), FilterExclusion.NullIfEmpty(sdk.ExcludeValues));
                 }
             }
 
@@ -188,8 +254,26 @@ namespace Playnite
         [JsonIgnore]
         public List<string> Texts { get; private set; }
 
+        /// <summary>
+        /// Text entries prefixed with '-', without the prefix. Games with a value matching any of these are hidden.
+        /// </summary>
         [JsonIgnore]
-        public bool IsSet => !Text.IsNullOrEmpty() || Ids?.Any() == true;
+        public List<string> ExcludeTexts { get; private set; }
+
+        [JsonIgnore]
+        public bool IsSet => !Text.IsNullOrEmpty() || Ids?.Any() == true || ExcludeIds?.Any() == true;
+
+        private List<Guid> excludeIds;
+        public List<Guid> ExcludeIds
+        {
+            get => excludeIds;
+            set
+            {
+                excludeIds = value;
+                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsSet));
+            }
+        }
 
         private List<Guid> ids;
         public List<Guid> Ids
@@ -220,6 +304,10 @@ namespace Playnite
                     Texts = new List<string> { text };
                 }
 
+                ExcludeTexts = Texts.Where(FilterExclusion.IsExcludeText).
+                    Select(a => a.TrimStart().Substring(1).Trim()).Where(a => !a.IsNullOrEmpty()).ToList();
+                Texts = Texts.Where(a => !FilterExclusion.IsExcludeText(a)).ToList();
+
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(IsSet));
                 OnPropertyChanged(nameof(Texts));
@@ -245,6 +333,17 @@ namespace Playnite
             Text = text;
         }
 
+        public IdItemFilterItemProperties(List<Guid> ids, List<Guid> excludeIds)
+        {
+            Ids = ids;
+            ExcludeIds = excludeIds;
+        }
+
+        public bool ShouldSerializeExcludeIds()
+        {
+            return ExcludeIds.HasItems();
+        }
+
         public bool ShouldSerializeText()
         {
             return !Text.IsNullOrEmpty();
@@ -262,7 +361,7 @@ namespace Playnite
                 return false;
             }
 
-            return Ids.IsListEqual(obj?.Ids) && Text == obj.Text;
+            return Ids.IsListEqual(obj?.Ids) && Text == obj.Text && FilterExclusion.ListsEqual(ExcludeIds, obj.ExcludeIds);
         }
 
         public bool Equals(SdkModels.IdItemFilterItemProperties obj)
@@ -272,7 +371,7 @@ namespace Playnite
                 return false;
             }
 
-            return Ids.IsListEqual(obj?.Ids) && Text == obj.Text;
+            return Ids.IsListEqual(obj?.Ids) && Text == obj.Text && FilterExclusion.ListsEqual(ExcludeIds, obj.ExcludeIds);
         }
 
         public SdkModels.IdItemFilterItemProperties ToSdkModel()
@@ -281,9 +380,9 @@ namespace Playnite
             {
                 return new SdkModels.IdItemFilterItemProperties(Text);
             }
-            else if (Ids.HasItems())
+            else if (Ids.HasItems() || ExcludeIds.HasItems())
             {
-                return new SdkModels.IdItemFilterItemProperties(Ids);
+                return new SdkModels.IdItemFilterItemProperties(Ids) { ExcludeIds = FilterExclusion.NullIfEmpty(ExcludeIds) };
             }
             else
             {
@@ -295,9 +394,9 @@ namespace Playnite
         {
             if (sdk != null)
             {
-                if (sdk.Ids.HasItems())
+                if (sdk.Ids.HasItems() || sdk.ExcludeIds.HasItems())
                 {
-                    return new IdItemFilterItemProperties(sdk.Ids);
+                    return new IdItemFilterItemProperties(sdk.Ids ?? new List<Guid>(), FilterExclusion.NullIfEmpty(sdk.ExcludeIds));
                 }
                 else if (!sdk.Text.IsNullOrEmpty())
                 {
